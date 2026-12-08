@@ -1,15 +1,9 @@
-
 import { NextResponse } from "next/server";
 
 import { connectDB } from "@/lib/mongodb";
 import { getCurrentUser } from "@/lib/auth";
-import Game from "@/models/Game";
-
-const DEFAULT_GAMES = [
-  "55 Club",
-  "91 Club",
-  "in999 Club",
-];
+import User from "@/models/User";
+import Device from "@/models/Device";
 
 export async function GET() {
   try {
@@ -18,115 +12,71 @@ export async function GET() {
     if (!admin || admin.role !== "admin") {
       return NextResponse.json(
         { message: "Unauthorized." },
-        { status: 403 }
+        { status: 403, headers: { "Cache-Control": "no-store" } }
       );
     }
 
     await connectDB();
 
-    await Promise.all(
-      DEFAULT_GAMES.map((name) =>
-        Game.updateOne(
-          { gameKey: name.toLowerCase() },
-          {
-            $setOnInsert: {
-              name,
-              gameKey: name.toLowerCase(),
-              isDefault: true,
-              isActive: true,
-            },
-          },
-          { upsert: true }
-        )
-      )
-    );
-
-    const games = await Game.find({ isActive: true })
-      .select("name gameKey isDefault")
-      .sort({ isDefault: -1, createdAt: 1 })
+    const users = await User.find({
+      role: "user",
+      isActive: true,
+    })
+      .select("name phone")
+      .sort({ createdAt: -1 })
+      .limit(5000)
       .lean();
 
-    return NextResponse.json(
-      {
-        success: true,
-        games: games.map((game) => ({
-          id: game._id.toString(),
-          name: game.name,
-          gameKey: game.gameKey,
-          isDefault: game.isDefault,
-        })),
-      },
-      { headers: { "Cache-Control": "no-store" } }
-    );
-  } catch (error) {
-    console.error("Games GET error:", error);
+    const userIds = users.map((user) => user._id);
 
-    return NextResponse.json(
-      { message: "Unable to load games." },
-      { status: 500 }
-    );
-  }
-}
+    const deviceRecords = userIds.length
+      ? await Device.find({ userId: { $in: userIds } })
+          .select("userId deviceType deviceModel os browser status lastSeenAt")
+          .sort({ lastSeenAt: -1 })
+          .lean()
+      : [];
 
-export async function POST(request) {
-  try {
-    const admin = await getCurrentUser();
+    const devicesByUser = new Map();
 
-    if (!admin || admin.role !== "admin") {
-      return NextResponse.json(
-        { message: "Unauthorized." },
-        { status: 403 }
-      );
+    for (const device of deviceRecords) {
+      const key = String(device.userId);
+      const list = devicesByUser.get(key) || [];
+
+      list.push({
+        id: String(device._id),
+        deviceType: device.deviceType || "other",
+        deviceModel: device.deviceModel || "Unknown device",
+        os: device.os || "Unknown",
+        browser: device.browser || "Unknown",
+        status: device.status || "unknown",
+        lastSeenAt: device.lastSeenAt || null,
+      });
+
+      devicesByUser.set(key, list);
     }
 
-    const body = await request.json();
+    const result = users.map((user) => {
+      const devices = devicesByUser.get(String(user._id)) || [];
 
-    const name = String(body.name || "")
-      .trim()
-      .replace(/\s+/g, " ");
-
-    if (name.length < 2 || name.length > 60) {
-      return NextResponse.json(
-        { message: "Game name must be 2-60 characters." },
-        { status: 400 }
-      );
-    }
-
-    await connectDB();
-
-    const game = await Game.create({
-      name,
-      gameKey: name.toLowerCase(),
-      isDefault: false,
-      isActive: true,
-      createdBy: admin.id,
+      return {
+        id: String(user._id),
+        name: user.name,
+        phone: user.phone,
+        deviceCount: devices.length,
+        devices,
+      };
     });
 
     return NextResponse.json(
-      {
-        success: true,
-        message: "Game added successfully.",
-        game: {
-          id: game._id.toString(),
-          name: game.name,
-          gameKey: game.gameKey,
-        },
-      },
-      { status: 201 }
+      { success: true, users: result },
+      { headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
-    if (error.code === 11000) {
-      return NextResponse.json(
-        { message: "This game already exists." },
-        { status: 409 }
-      );
-    }
-
-    console.error("Games POST error:", error);
+    console.error("Distribution targets GET error:", error);
 
     return NextResponse.json(
-      { message: "Unable to add game." },
-      { status: 500 }
+      { message: "Unable to load users and devices." },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
     );
   }
 }

@@ -64,7 +64,7 @@ export function getDeviceInfo(userAgent = "") {
 export async function createDeviceForUser({
   userId,
   request,
-  status,
+  status = "approved",
 }) {
   const token = generateDeviceToken();
 

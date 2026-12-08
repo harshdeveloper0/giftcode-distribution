@@ -99,7 +99,6 @@ export async function GET(request) {
           lastLogin: user.lastLogin,
           createdAt: user.createdAt,
           totalDevices: stats?.totalDevices || 0,
-          onlineDevices: stats?.onlineDevices || 0,
           onlineDevices: user.isActive ? stats?.onlineDevices || 0 : 0,
         };
       }),

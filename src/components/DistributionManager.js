@@ -78,11 +78,17 @@ function UserSelector({
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return users.filter((user) =>
-      `${user.name} ${user.phone}`
+    return users.filter((user) => {
+      const deviceText = (user.devices || [])
+        .map((device) =>
+          `${device.deviceType || ""} ${device.deviceModel || ""} ${device.os || ""} ${device.browser || ""}`
+        )
+        .join(" ");
+
+      return `${user.name} ${user.phone} ${deviceText}`
         .toLowerCase()
-        .includes(query)
-    );
+        .includes(query);
+    });
   }, [users, search]);
 
   return (
@@ -128,10 +134,31 @@ function UserSelector({
                   <span className="mt-0.5 block text-[10px] text-slate-400">
                     {user.phone}
                   </span>
+
+                  {user.devices?.length > 0 ? (
+                    <span className="mt-2 flex flex-wrap gap-1.5">
+                      {user.devices.map((device) => (
+                        <span
+                          key={device.id}
+                          title={`${device.os || "Unknown OS"} · ${device.browser || "Unknown browser"}`}
+                          className="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-medium capitalize text-blue-700"
+                        >
+                          {device.deviceType || "other"}
+                          {device.deviceModel && device.deviceModel !== "Unknown device"
+                            ? ` · ${device.deviceModel}`
+                            : ""}
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="mt-2 block text-[10px] text-slate-400">
+                      No registered devices
+                    </span>
+                  )}
                 </span>
 
                 <span className="shrink-0 text-[10px] text-slate-400">
-                  {user.deviceCount || 0} devices
+                  {user.devices?.length ?? user.deviceCount ?? 0} devices
                 </span>
               </label>
             );
@@ -405,30 +432,34 @@ export default function DistributionManager() {
 
     setError("");
     setSuccess("");
-const toDelay = (value) => {
-  if (value === "" || value == null) return 0;
+    const toDelay = (value) => {
+      if (value === "" || value == null) return 0;
 
-  const number = Number(value);
+      const number = Number(value);
 
-  if (!Number.isSafeInteger(number) || number < 0 || number > 86400) {
-    return null;
-  }
+      if (
+        !Number.isSafeInteger(number) ||
+        number < 0 ||
+        number > 86400
+      ) {
+        return null;
+      }
 
-  return number;
-};
+      return number;
+    };
 
-const normalizedDelays = {
-  androidDelaySeconds: toDelay(delays.androidDelaySeconds),
-  desktopDelaySeconds: toDelay(delays.desktopDelaySeconds),
-  otherDelaySeconds: toDelay(delays.otherDelaySeconds),
-  selectedUsersDelaySeconds: toDelay(delays.selectedUsersDelaySeconds),
-  selectedOnlyDelaySeconds: toDelay(delays.selectedOnlyDelaySeconds),
-};
+    const normalizedDelays = {
+      androidDelaySeconds: toDelay(delays.androidDelaySeconds),
+      desktopDelaySeconds: toDelay(delays.desktopDelaySeconds),
+      otherDelaySeconds: toDelay(delays.otherDelaySeconds),
+      selectedUsersDelaySeconds: toDelay(delays.selectedUsersDelaySeconds),
+      selectedOnlyDelaySeconds: toDelay(delays.selectedOnlyDelaySeconds),
+    };
 
-if (Object.values(normalizedDelays).some((value) => value === null)) {
-  setError("Delay 0 se 86400 seconds ke beech hona chahiye.");
-  return;
-}
+    if (Object.values(normalizedDelays).some((value) => value === null)) {
+      setError("Delay 0 se 86400 seconds ke beech hona chahiye.");
+      return;
+    }
     if (!game) {
       setError("Please select a game.");
       return;
@@ -453,53 +484,37 @@ if (Object.values(normalizedDelays).some((value) => value === null)) {
       return;
     }
 
-    const numericDelays = Object.values(delays).map(
-      (value) => value === "" ? NaN : Number(value)
-    );
+    const deliveryConfig = {
+      mode,
 
-    if (
-      numericDelays.some(
-        (value) =>
-          !Number.isSafeInteger(value) ||
-          value < 0 ||
-          value > 86400
-      )
-    ) {
-      setError("Delay must be between 0 and 86400 seconds.");
-      return;
-    }
+      androidDelaySeconds:
+        mode === "all" || mode === "android"
+          ? normalizedDelays.androidDelaySeconds
+          : 0,
 
-const deliveryConfig = {
-  mode,
+      desktopDelaySeconds:
+        mode === "all" || mode === "desktop"
+          ? normalizedDelays.desktopDelaySeconds
+          : 0,
 
-  androidDelaySeconds:
-    mode === "all" || mode === "android"
-      ? normalizedDelays.androidDelaySeconds
-      : 0,
+      otherDelaySeconds: normalizedDelays.otherDelaySeconds,
 
-  desktopDelaySeconds:
-    mode === "all" || mode === "desktop"
-      ? normalizedDelays.desktopDelaySeconds
-      : 0,
+      selectedUserIds:
+        mode === "selectedUsers" ||
+        (mode === "all" && delayExceptions)
+          ? selectedUserIds
+          : [],
 
-  otherDelaySeconds: normalizedDelays.otherDelaySeconds,
+      selectedUsersDelaySeconds:
+        mode === "all" && delayExceptions
+          ? normalizedDelays.selectedUsersDelaySeconds
+          : 0,
 
-  selectedUserIds:
-    mode === "selectedUsers" ||
-    (mode === "all" && delayExceptions)
-      ? selectedUserIds
-      : [],
-
-  selectedUsersDelaySeconds:
-    mode === "all" && delayExceptions
-      ? normalizedDelays.selectedUsersDelaySeconds
-      : 0,
-
-  selectedOnlyDelaySeconds:
-    mode === "selectedUsers"
-      ? normalizedDelays.selectedOnlyDelaySeconds
-      : 0,
-};
+      selectedOnlyDelaySeconds:
+        mode === "selectedUsers"
+          ? normalizedDelays.selectedOnlyDelaySeconds
+          : 0,
+    };
     setPublishing(true);
 
     try {
