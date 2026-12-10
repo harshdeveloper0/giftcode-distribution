@@ -71,6 +71,7 @@ export async function GET(request) {
 
     const now = Date.now();
     const availableCodes = [];
+    let nextAvailableAt = null;
 
     for (const item of items) {
       const config = item.deliveryConfig;
@@ -134,7 +135,12 @@ export async function GET(request) {
       const availableAt =
         new Date(item.broadcastAt).getTime() + delayMs;
 
-      if (availableAt > now) continue;
+      if (availableAt > now) {
+        if (nextAvailableAt === null || availableAt < nextAvailableAt) {
+          nextAvailableAt = availableAt;
+        }
+        continue;
+      }
 
       availableCodes.push({
         id: item._id.toString(),
@@ -152,6 +158,7 @@ export async function GET(request) {
         success: true,
         deviceType: device.deviceType,
         codes: availableCodes,
+        nextAvailableAt: nextAvailableAt ? new Date(nextAvailableAt) : null,
       },
       {
         headers: {

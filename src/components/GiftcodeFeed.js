@@ -2,6 +2,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { createClient } from "@ably/pubsub-device";
 import {
   useCallback,
   useEffect,
@@ -108,6 +109,7 @@ export default function GiftcodeFeed() {
   const [error, setError] = useState("");
   const [copiedId, setCopiedId] = useState("");
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [realtimeStatus, setRealtimeStatus] = useState("connecting");
 
   // Notification states
   const [toast, setToast] = useState(null);
@@ -118,6 +120,8 @@ export default function GiftcodeFeed() {
   const soundEnabledRef = useRef(false);
   const audioContextRef = useRef(null);
   const requestInFlightRef = useRef(false);
+  const nextAvailableTimerRef = useRef(null);
+  const lastCopyAtRef = useRef(null);
 
   // Notification sound
   function playNotificationSound() {
@@ -232,6 +236,25 @@ export default function GiftcodeFeed() {
 
         const incomingCodes = data.codes || [];
 
+        // Schedule a precise refetch for the next delayed code. This keeps
+        // delivery timing accurate even though the initial realtime event
+        // is emitted immediately when the admin publishes the code.
+        if (nextAvailableTimerRef.current) {
+          window.clearTimeout(nextAvailableTimerRef.current);
+          nextAvailableTimerRef.current = null;
+        }
+
+        if (data.nextAvailableAt) {
+          const nextAt = new Date(data.nextAvailableAt).getTime();
+          if (Number.isFinite(nextAt) && nextAt > Date.now()) {
+            const waitMs = Math.min(nextAt - Date.now() + 250, 2147483000);
+            nextAvailableTimerRef.current = window.setTimeout(() => {
+              nextAvailableTimerRef.current = null;
+              loadCodes();
+            }, Math.max(1000, waitMs));
+          }
+        }
+
         if (seenCodeIds.current === null) {
           // Initial page load: don't notify old codes.
           seenCodeIds.current = new Set(
@@ -276,15 +299,75 @@ export default function GiftcodeFeed() {
     [router]
   );
 
-  // Initial load and automatic refresh.
+  // Initial load and safety polling. When Ably is healthy, polling is only
+  // a 30-second recovery fallback; without Ably it stays at 5 seconds.
   useEffect(() => {
     loadCodes();
 
+    const intervalMs = realtimeStatus === "connected" ? 30000 : 5000;
     const interval = window.setInterval(() => {
       loadCodes();
-    }, 5000);
+    }, intervalMs);
 
     return () => window.clearInterval(interval);
+  }, [loadCodes, realtimeStatus]);
+
+  // Subscribe to the shared Ably channel using a short-lived, subscribe-only
+  // token issued by our authenticated Next.js route.
+  useEffect(() => {
+    let client;
+    let channel;
+    let cancelled = false;
+
+    const setStatus = (status) => {
+      if (!cancelled) setRealtimeStatus(status);
+    };
+
+    const handleUpdate = () => {
+      loadCodes();
+      // If a request was already in flight when the event arrived, retry once.
+      window.setTimeout(() => {
+        if (!cancelled) loadCodes();
+      }, 1200);
+    };
+
+    const handleConnected = () => setStatus("connected");
+    const handleDisconnected = () => setStatus("reconnecting");
+    const handleFailed = () => setStatus("fallback");
+
+    async function connectRealtime() {
+      try {
+        client = createClient({ authUrl: "/api/ably/token" });
+        channel = client.channels.get("giftcode-updates");
+
+        client.connection.on("connected", handleConnected);
+        client.connection.on("disconnected", handleDisconnected);
+        client.connection.on("suspended", handleDisconnected);
+        client.connection.on("failed", handleFailed);
+
+        await channel.subscribe("giftcode-updated", handleUpdate);
+        setStatus("connected");
+      } catch (realtimeError) {
+        console.warn("Ably connection unavailable; using polling fallback:", realtimeError);
+        setStatus("fallback");
+      }
+    }
+
+    connectRealtime();
+
+    return () => {
+      cancelled = true;
+      if (channel) {
+        channel.unsubscribe("giftcode-updated", handleUpdate);
+      }
+      if (client) {
+        client.connection.off("connected", handleConnected);
+        client.connection.off("disconnected", handleDisconnected);
+        client.connection.off("suspended", handleDisconnected);
+        client.connection.off("failed", handleFailed);
+        client.close();
+      }
+    };
   }, [loadCodes]);
 
   // Automatically hide notification.
@@ -309,10 +392,15 @@ export default function GiftcodeFeed() {
     return () => window.clearTimeout(timeout);
   }, [copiedId]);
 
-  // Audio cleanup.
+  // Audio and scheduled-delivery timer cleanup.
   useEffect(() => {
     return () => {
       soundEnabledRef.current = false;
+
+      if (nextAvailableTimerRef.current) {
+        window.clearTimeout(nextAvailableTimerRef.current);
+        nextAvailableTimerRef.current = null;
+      }
 
       if (audioContextRef.current) {
         audioContextRef.current.close().catch(() => {});
@@ -347,10 +435,29 @@ export default function GiftcodeFeed() {
     });
   }, [codes, search, selectedGame]);
 
-  // Copy code
+  // Copy code and record the successful copy action for the automation monitor.
   async function handleCopy(item) {
     try {
       await navigator.clipboard.writeText(item.code);
+
+      const now = performance.now();
+      const previous = lastCopyAtRef.current;
+      const clientIntervalMs =
+        previous === null ? null : Math.max(0, Math.round(now - previous));
+      lastCopyAtRef.current = now;
+
+      // Activity logging must never interrupt the user's copy action.
+      fetch("/api/activity/copy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          giftcodeId: item.id,
+          clientIntervalMs,
+        }),
+        keepalive: true,
+      }).catch((trackingError) => {
+        console.warn("Copy activity could not be recorded:", trackingError);
+      });
 
       setCopiedId(item.id);
     } catch {
@@ -453,6 +560,20 @@ export default function GiftcodeFeed() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+
+          <span
+            className={`rounded-xl px-3 py-2.5 text-[10px] font-semibold ${
+              realtimeStatus === "connected"
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-amber-50 text-amber-700"
+            }`}
+          >
+            {realtimeStatus === "connected"
+              ? "● Live updates"
+              : realtimeStatus === "connecting" || realtimeStatus === "reconnecting"
+                ? "◌ Connecting"
+                : "Polling fallback"}
+          </span>
 
           <span className="hidden text-[10px] text-slate-400 sm:block">
             Updated:{" "}

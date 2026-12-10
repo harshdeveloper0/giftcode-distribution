@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 import Game from "@/models/Game";
 import Giftcode from "@/models/Giftcode";
 import User from "@/models/User";
+import { publishGiftcodeUpdate } from "@/lib/ably";
 
 export const instant = false;
 
@@ -452,6 +453,14 @@ export async function POST(request) {
 
       createdBy: admin.id,
     });
+
+    // Realtime message contains no giftcode itself. Users refetch the API,
+    // which continues to enforce device targeting and delivery delays.
+    try {
+      await publishGiftcodeUpdate();
+    } catch (realtimeError) {
+      console.error("Ably publish failed; polling fallback remains active:", realtimeError);
+    }
 
     return json(
       {

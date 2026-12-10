@@ -24,6 +24,12 @@ const navigation = [
     enabled: true,
   },
   {
+    label: "Automation",
+    href: "/admin/automation",
+    icon: "⚡",
+    enabled: true,
+  },
+  {
     label: "Distribution",
     href: "/admin/distribution",
     icon: "⇧",

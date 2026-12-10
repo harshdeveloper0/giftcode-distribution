@@ -63,6 +63,14 @@ export async function POST(request) {
       });
     }
 
+    // A blacklisted browser/device must not be silently approved again.
+    if (device?.status === "blocked") {
+      return NextResponse.json(
+        { message: "This device has been blocked by an administrator. Please contact support." },
+        { status: 403 }
+      );
+    }
+
     // New device: automatically register and approve.
     if (!device) {
       device = await createDeviceForUser({
@@ -71,7 +79,7 @@ export async function POST(request) {
         status: "approved",
       });
     } else {
-      // Automatically approve any previously pending or blocked device.
+      // Previously pending devices are automatically approved.
       device.status = "approved";
       device.lastSeenAt = new Date();
       device.approvedAt = device.approvedAt || new Date();

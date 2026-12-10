@@ -5,6 +5,8 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { getCurrentUser } from "@/lib/auth";
 import Giftcode from "@/models/Giftcode";
+import { publishGiftcodeUpdate } from "@/lib/ably";
+
 
 export async function PATCH(request, { params }) {
   try {
@@ -56,6 +58,12 @@ export async function PATCH(request, { params }) {
     giftcode.status = "revoked";
 
     await giftcode.save();
+
+    try {
+      await publishGiftcodeUpdate();
+    } catch (realtimeError) {
+      console.error("Ably revoke notification failed; polling fallback remains active:", realtimeError);
+    }
 
     return NextResponse.json({
       success: true,

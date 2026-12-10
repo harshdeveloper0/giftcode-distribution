@@ -3,6 +3,23 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+
+// Read API responses safely. When Next.js returns an HTML error page (for
+// example, a route compilation error), show a useful message instead of the
+// confusing JSON parser error: Unexpected token '<'.
+async function readApiJson(response, action) {
+  const raw = await response.text();
+
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    const contentType = response.headers.get("content-type") || "unknown";
+    throw new Error(
+      `Could not ${action}: server returned a non-JSON response (HTTP ${response.status}, ${contentType}). Check the Next.js terminal or deployment logs.`
+    );
+  }
+}
+
 const EMPTY_DELAYS = {
   androidDelaySeconds: "0",
   desktopDelaySeconds: "0",
@@ -264,7 +281,7 @@ export default function DistributionManager() {
       cache: "no-store",
     });
 
-    const data = await response.json();
+    const data = await readApiJson(response, "load games");
 
     if (!response.ok) {
       throw new Error(data.message || "Unable to load games.");
@@ -293,7 +310,7 @@ export default function DistributionManager() {
         { cache: "no-store" }
       );
 
-      const data = await response.json();
+      const data = await readApiJson(response, "load users and devices");
 
       if (!response.ok) {
         throw new Error(data.message || "Unable to load users.");
@@ -317,7 +334,7 @@ export default function DistributionManager() {
         { cache: "no-store" }
       );
 
-      const data = await response.json();
+      const data = await readApiJson(response, "load distribution history");
 
       if (!response.ok) {
         throw new Error(
@@ -405,7 +422,7 @@ export default function DistributionManager() {
         body: JSON.stringify({ name }),
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response, "add the game");
 
       if (!response.ok) {
         throw new Error(
@@ -531,7 +548,7 @@ export default function DistributionManager() {
         }),
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response, "publish the giftcode");
 
       if (!response.ok) {
         throw new Error(
@@ -583,7 +600,7 @@ export default function DistributionManager() {
         }
       );
 
-      const data = await response.json();
+      const data = await readApiJson(response, "revoke the giftcode");
 
       if (!response.ok) {
         throw new Error(

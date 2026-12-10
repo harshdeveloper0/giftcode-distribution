@@ -153,6 +153,13 @@ export default async function AdminDashboardPage() {
             >
               View Devices
             </Link>
+
+            <Link
+              href="/admin/automation"
+              className="rounded-lg border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
+            >
+              Automation Monitor
+            </Link>
           </div>
         </div>
       </section>
