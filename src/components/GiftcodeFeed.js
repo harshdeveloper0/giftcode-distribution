@@ -2,6 +2,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import MiniBrowser from "@/components/MiniBrowser";
 import { createClient } from "@ably/pubsub-device";
 import {
   useCallback,
@@ -110,6 +111,7 @@ export default function GiftcodeFeed() {
   const [copiedId, setCopiedId] = useState("");
   const [lastUpdated, setLastUpdated] = useState(null);
   const [realtimeStatus, setRealtimeStatus] = useState("connecting");
+  const [browserOpen, setBrowserOpen] = useState(false);
 
   // Notification states
   const [toast, setToast] = useState(null);
@@ -467,9 +469,13 @@ export default function GiftcodeFeed() {
     }
   }
 
+  const nextCode = codes[0] || null;
+
   return (
     <div className="mx-auto w-full max-w-[1200px] space-y-5 px-3 pb-28 pt-4 sm:space-y-7 sm:px-6 sm:pb-8 sm:pt-6">
+      <MiniBrowser onOpenChange={setBrowserOpen} nextCode={nextCode} onCopy={handleCopy} copiedId={copiedId} />
 
+      {!browserOpen && <>
       {/* New code toast */}
       {toast && (
         <div
@@ -735,6 +741,7 @@ export default function GiftcodeFeed() {
         GiftcodeHub · Codes are shown according to your device's
         delivery settings.
       </p>
+      </>}
     </div>
   );
 }

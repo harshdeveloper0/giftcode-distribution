@@ -4,7 +4,7 @@ A Next.js App Router application for managing users, registered devices, and gam
 
 ## Requirements
 
-- Node.js 22 or newer
+- Node.js 20.9 or newer
 - MongoDB connection string
 
 ## Setup
@@ -68,8 +68,3 @@ The user workspace includes `/browser`; administrators manage its global availab
 The destination must permit iframe embedding. Some sites block framing with Content-Security-Policy `frame-ancestors` or `X-Frame-Options`; those sites can only be opened externally using the Open link. Browser same-origin rules prevent GiftcodeHub from reading or controlling third-party page fields or buttons unless the destination operator provides an authorized integration. The global switch controls the embedded workspace inside GiftcodeHub, not external tabs that a user has already opened.
 
 The Mini Browser and theme UI require no additional package beyond the Ably device/server packages already present in `package.json`. Configure the server-only `ABLY_API_KEY` with `publish` and `subscribe` capabilities for `giftcode-updates`, `automation-alerts`, and `mini-browser-control`. Never expose the key through a `NEXT_PUBLIC_` variable.
-
-
-## Package installation note
-
-This source bundle intentionally does not include `package-lock.json`: the dependency set was updated to include the Ably SDKs, so generate a fresh lockfile from this `package.json` by running `npm install` before deployment. Use `npm install` rather than `npm ci` for the first install.

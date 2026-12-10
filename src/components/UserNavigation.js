@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 
 const items = [
   { href: "/giftcode", label: "Giftcodes", icon: "▤" },
-  { href: "/browser", label: "Mini Browser", icon: "◫" },
 ];
 
 export default function UserNavigation() {
@@ -31,7 +30,7 @@ export default function UserNavigation() {
       </nav>
 
       <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:hidden">
-        <div className="mx-auto grid max-w-lg grid-cols-2 gap-2">
+        <div className="mx-auto grid max-w-lg grid-cols-1 gap-2">
           {items.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (

@@ -4,7 +4,6 @@ import { getCurrentUser } from "@/lib/auth";
 import LogoutButton from "@/components/LogoutButton";
 import DeviceHeartbeat from "@/components/DeviceHeartbeat";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
-import UserNavigation from "@/components/UserNavigation";
 
 export default async function GiftcodeLayout({ children }) {
   const user = await getCurrentUser();
@@ -36,7 +35,6 @@ export default async function GiftcodeLayout({ children }) {
           </div>
         </div>
       </header>
-      <UserNavigation />
       {children}
     </>
   );
