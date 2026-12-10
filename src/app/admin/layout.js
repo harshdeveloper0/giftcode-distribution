@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import AdminSidebar from "@/components/AdminSidebar";
 import DeviceHeartbeat from "@/components/DeviceHeartbeat";
 import LogoutButton from "@/components/LogoutButton";
+import ThemeSwitcher from "@/components/ThemeSwitcher";
 
 export const instant = false;
 
@@ -25,7 +26,7 @@ export default async function AdminLayout({ children }) {
     <>
       <DeviceHeartbeat />
 
-      <div className="min-h-dvh w-full bg-[#f5f7fb] md:flex">
+      <div className="app-shell min-h-dvh w-full bg-[#f5f7fb] md:flex">
         <AdminSidebar />
 
         <div className="min-w-0 flex-1">
@@ -41,6 +42,7 @@ export default async function AdminLayout({ children }) {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-4">
+              <ThemeSwitcher />
               <div className="hidden items-center gap-3 sm:flex">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-blue-700">
                   {initial}

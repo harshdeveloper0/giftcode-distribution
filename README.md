@@ -4,7 +4,7 @@ A Next.js App Router application for managing users, registered devices, and gam
 
 ## Requirements
 
-- Node.js 20.9 or newer
+- Node.js 22 or newer
 - MongoDB connection string
 
 ## Setup
@@ -52,3 +52,24 @@ The admin monitor receives `automation-alert` events on the Ably `automation-ale
 ### Detection signals
 
 The current first-pass review score uses these combined signals: 10 or more copy actions in 10 seconds, 25 or more in 60 seconds, multiple client-reported intervals at or below 120 ms, and at least eight repeated intervals with very low variation. A score of 60 or more creates a review flag. The admin alert is sent once per device per five minutes while the signal remains active. Thresholds are intentionally review-oriented and should be tuned against real user behavior before automatic enforcement.
+
+## Mini Browser global availability control
+
+The admin sidebar includes **Mini Browser** at `/admin/browser`. The setting is stored in MongoDB (`MiniBrowserSetting`) and users receive ON/OFF updates through the Ably `mini-browser-control` channel without refreshing an open page. User browser navigation and the `/browser` access page also refresh the setting every 10 seconds as a fallback when Ably is unavailable. The browser entry point is hidden while disabled.
+
+Extend the server-side Ably API key capabilities to allow **publish** and **subscribe** on `mini-browser-control` as well as the existing `giftcode-updates` and `automation-alerts` channels. The `/api/ably/mini-browser-token` endpoint issues authenticated, short-lived subscribe-only tokens. Do not expose `ABLY_API_KEY` in a `NEXT_PUBLIC_` variable.
+
+This stage implements the global availability switch and the user-facing browser workspace shell. It does not embed or automate a third-party website yet; that destination and any permitted interaction must be configured separately.
+
+## Mini Browser workspace and global control
+
+The user workspace includes `/browser`; administrators manage its global availability and HTTPS destination at `/admin/browser`. The setting is stored in MongoDB (`BrowserControl`). Changes publish `mini-browser-state` on the Ably `mini-browser-control` channel. Authenticated user tabs subscribe through the existing `/api/ably/token` endpoint and also poll `/api/browser/control` every 10 seconds as a fallback. The `/browser` page is embedded using an iframe; it is not a native Chromium browser.
+
+The destination must permit iframe embedding. Some sites block framing with Content-Security-Policy `frame-ancestors` or `X-Frame-Options`; those sites can only be opened externally using the Open link. Browser same-origin rules prevent GiftcodeHub from reading or controlling third-party page fields or buttons unless the destination operator provides an authorized integration. The global switch controls the embedded workspace inside GiftcodeHub, not external tabs that a user has already opened.
+
+The Mini Browser and theme UI require no additional package beyond the Ably device/server packages already present in `package.json`. Configure the server-only `ABLY_API_KEY` with `publish` and `subscribe` capabilities for `giftcode-updates`, `automation-alerts`, and `mini-browser-control`. Never expose the key through a `NEXT_PUBLIC_` variable.
+
+
+## Package installation note
+
+This source bundle intentionally does not include `package-lock.json`: the dependency set was updated to include the Ably SDKs, so generate a fresh lockfile from this `package.json` by running `npm install` before deployment. Use `npm install` rather than `npm ci` for the first install.

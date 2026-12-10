@@ -30,6 +30,12 @@ const navigation = [
     enabled: true,
   },
   {
+    label: "Mini Browser",
+    href: "/admin/browser",
+    icon: "◫",
+    enabled: true,
+  },
+  {
     label: "Distribution",
     href: "/admin/distribution",
     icon: "⇧",

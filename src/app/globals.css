@@ -24,3 +24,173 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* GiftcodeHub appearance presets. The selected theme is stored per browser. */
+:root {
+  --app-bg: #f5f7fb;
+  --app-surface: #ffffff;
+  --app-subtle: #f8fafc;
+  --app-text: #0f172a;
+  --app-muted: #64748b;
+  --app-border: #e2e8f0;
+  --app-accent: #2563eb;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --app-bg: #0b1220;
+  --app-surface: #111c2e;
+  --app-subtle: #172438;
+  --app-text: #e5edf8;
+  --app-muted: #9aabc2;
+  --app-border: #26364d;
+  --app-accent: #60a5fa;
+  color-scheme: dark;
+}
+
+html[data-theme="ocean"] {
+  --app-bg: #071a2d;
+  --app-surface: #0c263e;
+  --app-subtle: #12324d;
+  --app-text: #e0f2fe;
+  --app-muted: #9bbbd0;
+  --app-border: #1d4968;
+  --app-accent: #22d3ee;
+  color-scheme: dark;
+}
+
+html[data-theme="violet"] {
+  --app-bg: #130f22;
+  --app-surface: #201936;
+  --app-subtle: #2a2145;
+  --app-text: #f2eefe;
+  --app-muted: #b7a9d2;
+  --app-border: #44345f;
+  --app-accent: #c4b5fd;
+  color-scheme: dark;
+}
+
+html[data-theme="hacker"] {
+  --app-bg: #050b08;
+  --app-surface: #0b1710;
+  --app-subtle: #102218;
+  --app-text: #dcfce7;
+  --app-muted: #86a995;
+  --app-border: #1c4a2e;
+  --app-accent: #4ade80;
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] body,
+html[data-theme="ocean"] body,
+html[data-theme="violet"] body,
+html[data-theme="hacker"] body {
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+html[data-theme="dark"] .app-shell,
+html[data-theme="ocean"] .app-shell,
+html[data-theme="violet"] .app-shell,
+html[data-theme="hacker"] .app-shell {
+  background: var(--app-bg) !important;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="ocean"] .bg-white,
+html[data-theme="violet"] .bg-white,
+html[data-theme="hacker"] .bg-white {
+  background-color: var(--app-surface) !important;
+}
+
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] .bg-slate-100,
+html[data-theme="ocean"] .bg-slate-50,
+html[data-theme="ocean"] .bg-slate-100,
+html[data-theme="violet"] .bg-slate-50,
+html[data-theme="violet"] .bg-slate-100,
+html[data-theme="hacker"] .bg-slate-50,
+html[data-theme="hacker"] .bg-slate-100 {
+  background-color: var(--app-subtle) !important;
+}
+
+html[data-theme="dark"] .text-slate-900,
+html[data-theme="dark"] .text-slate-800,
+html[data-theme="ocean"] .text-slate-900,
+html[data-theme="ocean"] .text-slate-800,
+html[data-theme="violet"] .text-slate-900,
+html[data-theme="violet"] .text-slate-800,
+html[data-theme="hacker"] .text-slate-900,
+html[data-theme="hacker"] .text-slate-800 {
+  color: var(--app-text) !important;
+}
+
+html[data-theme="dark"] .text-slate-700,
+html[data-theme="dark"] .text-slate-600,
+html[data-theme="dark"] .text-slate-500,
+html[data-theme="dark"] .text-slate-400,
+html[data-theme="ocean"] .text-slate-700,
+html[data-theme="ocean"] .text-slate-600,
+html[data-theme="ocean"] .text-slate-500,
+html[data-theme="ocean"] .text-slate-400,
+html[data-theme="violet"] .text-slate-700,
+html[data-theme="violet"] .text-slate-600,
+html[data-theme="violet"] .text-slate-500,
+html[data-theme="violet"] .text-slate-400,
+html[data-theme="hacker"] .text-slate-700,
+html[data-theme="hacker"] .text-slate-600,
+html[data-theme="hacker"] .text-slate-500,
+html[data-theme="hacker"] .text-slate-400 {
+  color: var(--app-muted) !important;
+}
+
+html[data-theme="dark"] [class*="border-slate-"],
+html[data-theme="ocean"] [class*="border-slate-"],
+html[data-theme="violet"] [class*="border-slate-"],
+html[data-theme="hacker"] [class*="border-slate-"] {
+  border-color: var(--app-border) !important;
+}
+
+html[data-theme="dark"] .bg-blue-50,
+html[data-theme="ocean"] .bg-blue-50,
+html[data-theme="violet"] .bg-blue-50,
+html[data-theme="hacker"] .bg-blue-50 {
+  background-color: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface)) !important;
+}
+
+html[data-theme="hacker"] .bg-blue-600,
+html[data-theme="hacker"] .hover\:bg-blue-700:hover {
+  background-color: #16a34a !important;
+}
+
+html[data-theme="hacker"] .text-blue-600,
+html[data-theme="hacker"] .text-blue-700 {
+  color: #4ade80 !important;
+}
+
+html[data-theme="hacker"] .border-blue-100,
+html[data-theme="hacker"] .border-blue-200 {
+  border-color: #14532d !important;
+}
+
+html[data-theme="hacker"] .shadow-blue-600\/20 {
+  --tw-shadow-color: rgb(34 197 94 / 0.2) !important;
+}
+
+@media (max-width: 639px) {
+  body {
+    overscroll-behavior-y: contain;
+  }
+}
+
+html[data-theme="dark"] [class*="bg-white/"],
+html[data-theme="ocean"] [class*="bg-white/"],
+html[data-theme="violet"] [class*="bg-white/"],
+html[data-theme="hacker"] [class*="bg-white/"] {
+  background-color: color-mix(in srgb, var(--app-surface) 94%, transparent) !important;
+}
+
+html[data-theme="hacker"] .bg-gradient-to-r,
+html[data-theme="hacker"] .bg-gradient-to-br {
+  background-image: linear-gradient(120deg, #04140a, #06351a 55%, #14532d) !important;
+}

@@ -468,7 +468,7 @@ export default function GiftcodeFeed() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-7">
+    <div className="mx-auto w-full max-w-[1200px] space-y-5 px-3 pb-28 pt-4 sm:space-y-7 sm:px-6 sm:pb-8 sm:pt-6">
 
       {/* New code toast */}
       {toast && (
@@ -517,7 +517,7 @@ export default function GiftcodeFeed() {
       )}
 
       {/* Welcome */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#172554] via-[#1e40af] to-[#2563eb] p-6 text-white shadow-lg shadow-blue-900/10 sm:p-8">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#172554] via-[#1e40af] to-[#2563eb] p-5 text-white shadow-lg shadow-blue-900/10 sm:rounded-3xl sm:p-8">
         <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full border border-white/10" />
         <div className="absolute -bottom-32 right-32 h-64 w-64 rounded-full border border-white/10" />
 
