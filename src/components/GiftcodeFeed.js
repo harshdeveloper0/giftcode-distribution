@@ -83,15 +83,7 @@ function GiftcodeCard({ item, onCopy, copied }) {
           </button>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <span className="text-[10px] text-slate-400">
-            Delivery delay
-          </span>
-
-          <span className="text-[10px] font-semibold text-slate-600">
-            {formatDelay(item.deliveryDelayMs)}
-          </span>
-        </div>
+       
       </div>
     </article>
   );
